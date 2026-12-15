@@ -39,8 +39,25 @@ export function secretValues(env = process.env, urls = []) {
   return [...new Set(values)];
 }
 
+const credentialFlag = /^--(?:pass(?:word|wd)?|api[-_]key|(?:access[-_])?token|secret|authorization|cookie|session)$/i;
+
+// Tokenized argv values otherwise appear as unrelated strings in the plan and verbose log.
+export function planSecrets(plan, env = process.env) {
+  const values = secretValues(env, [plan.url, plan.browser.expectedUrl].filter(Boolean));
+  for (const name of plan.passEnv ?? []) if (env[name]) values.push(env[name]);
+  for (const { command } of [...plan.checks, ...plan.project.checks]) {
+    for (const [i, arg] of command.entries()) {
+      const split = arg.indexOf('=');
+      if (credentialFlag.test(arg) && command[i + 1]) values.push(command[i + 1]);
+      if (split > 0 && credentialFlag.test(arg.slice(0, split))) values.push(arg.slice(split + 1));
+    }
+  }
+  return [...new Set(values)];
+}
+
 export function sanitized(value, secrets = []) {
-  if (Array.isArray(value)) return value.map(item => sanitized(item, secrets));
+  if (Array.isArray(value)) return value.map((item, i) =>
+    i > 0 && typeof value[i - 1] === 'string' && credentialFlag.test(value[i - 1]) ? '[REDACTED]' : sanitized(item, secrets));
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, item]) =>
     [key, secretName.test(key) ? '[REDACTED]' : sanitized(item, secrets)]));
   return typeof value === 'string' ? redactText(value, secrets) : value;

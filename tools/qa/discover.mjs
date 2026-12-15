@@ -83,8 +83,8 @@ export async function discoverProject(project) {
   if (pytestConfig) {
     frameworks.push('pytest');
     if (!checks.length) checks.push({ id: 'pytest', source: 'pytest configuration',
-      command: [process.env.QA_PYTHON || (process.platform === 'win32' ? 'python' : 'python3'), '-m', 'pytest', '-q', '--junitxml=qa-results/pytest.xml'],
-      reporter: 'junit-xml', resultFile: 'qa-results/pytest.xml', timeoutMs: 90000 });
+      command: [process.env.QA_PYTHON || (process.platform === 'win32' ? 'python' : 'python3'), '-m', 'pytest', '-q', '--junitxml={qaReport}'],
+      reporter: 'junit-xml', resultFile: '{qaReport}', timeoutMs: 90000 });
   }
   for (const [file, label] of [['pom.xml', 'maven'], ['build.gradle', 'gradle'], ['build.gradle.kts', 'gradle'], ['go.mod', 'go'], ['Cargo.toml', 'rust']])
     if (names.includes(file) && !frameworks.includes(label)) frameworks.push(label);

@@ -49,6 +49,8 @@ export function validateConfig(input) {
           !path.isAbsolute(check.resultFile) && !/^[A-Za-z]:/.test(check.resultFile) && !check.resultFile.split(/[\\/]/).includes('..'),
         `checks[${i}].resultFile must be a relative path inside the project`);
       }
+      if (check.resultFile === '{qaReport}') assert(check.command.slice(1).some(arg => arg.includes('{qaReport}')),
+        'Managed reports require a {qaReport} placeholder in the command arguments');
       if (check.reporter === 'ctrf-json') assert(check.resultFile !== undefined, `checks[${i}].resultFile is required for ctrf-json; CTRF reporters write a file`);
       if (check.timeoutMs !== undefined) duration(check.timeoutMs, `checks[${i}].timeoutMs`);
       return { ...check, timeoutMs: check.timeoutMs ?? 90_000 };

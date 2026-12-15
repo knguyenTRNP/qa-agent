@@ -9,7 +9,7 @@ import { defaultBudgetMs, readConfig, validateConfig } from './config.mjs';
 import { discoverProject, isNodeTestScript, declaredReporter } from './discover.mjs';
 import { routeSkills, nextActions } from './route.mjs';
 import { assessCommand, summarize } from './results.mjs';
-import { secretValues, sanitized, redactText } from './privacy.mjs';
+import { planSecrets, sanitized, redactText } from './privacy.mjs';
 import { renderReport, renderHandoff } from './report.mjs';
 
 export const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -62,11 +62,7 @@ export async function runPlan(plan, options = {}) {
   const runId = `${new Date(started).toISOString().replace(/[:.]/g, '-')}-${randomUUID().slice(0, 8)}`;
   const directory = path.resolve(options.output ?? path.join(plan.project.root, 'qa-results'), runId);
   await fs.mkdir(path.join(directory, 'evidence'), { recursive: true });
-  const secrets = secretValues(process.env, [plan.url, plan.browser.expectedUrl].filter(Boolean));
-  for (const name of plan.passEnv ?? []) {
-    const value = process.env[name];
-    if (value && value.length >= 4) secrets.push(value);
-  }
+  const secrets = planSecrets(plan);
   const safePlan = sanitized(plan, secrets);
   const checks = [];
   const executionEnv = childEnvironment(process.env, plan.passEnv);
@@ -90,24 +86,33 @@ export async function runPlan(plan, options = {}) {
       const nodeRunner = isNodeTestScript(script) ||
         /^node(?:\.exe)?$/.test(path.basename(check.command[0])) && check.command.includes('--test');
       const existingReporter = declaredReporter([script, ...check.command, executionEnv.NODE_OPTIONS ?? ''].join(' ')) !== null;
-      const resultFile = check.resultFile ? path.resolve(plan.project.root, check.resultFile) : null;
+      // A managed reporter gets a private file per run, including when init saves the plan.
+      const managed = check.resultFile === '{qaReport}';
+      const resultFile = managed ? path.join(directory, '.' + check.id + (check.reporter === 'ctrf-json' ? '.json' : '.xml'))
+        : check.resultFile ? path.resolve(plan.project.root, check.resultFile) : null;
       const resultBefore = resultFile ? await fs.lstat(resultFile).catch(() => null) : null;
       // Windows npm.cmd cannot be spawned safely as an executable. Use Node's bundled npm entry point.
       const argv = process.platform === 'win32' && check.command[0] === 'npm'
         ? [process.execPath, path.join(path.dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js'), ...check.command.slice(1)]
         : check.command;
-      const execution = await runBounded({ command: argv[0], args: argv.slice(1), cwd: plan.project.root,
-        env: { ...executionEnv, CI: '1', FORCE_COLOR: '0',
-          ...(check.reporter === 'tap' && nodeRunner && !existingReporter ? { NODE_OPTIONS: `${executionEnv.NODE_OPTIONS ?? ''} --test-reporter=tap`.trim() } : {}),
-          ...(plan.url ? { BASE_URL: plan.url } : {}) },
-        timeoutMs: Math.min(check.timeoutMs, remaining() - 400), killGraceMs: 200, settlementGraceMs: 200,
-        maxOutputBytes: 4 * 1024 * 1024 });
-      if (resultFile) execution.resultFile = await readResultFile(resultFile, resultBefore, plan.project.root);
+      const args = argv.slice(1).map(arg => managed ? arg.replaceAll('{qaReport}', () => resultFile) : arg);
+      let execution;
+      try {
+        execution = await runBounded({ command: argv[0], args, cwd: plan.project.root,
+          env: { ...executionEnv, CI: '1', FORCE_COLOR: '0',
+            ...(check.reporter === 'tap' && nodeRunner && !existingReporter ? { NODE_OPTIONS: `${executionEnv.NODE_OPTIONS ?? ''} --test-reporter=tap`.trim() } : {}),
+            ...(plan.url ? { BASE_URL: plan.url } : {}) },
+          timeoutMs: Math.min(check.timeoutMs, remaining() - 400), killGraceMs: 200, settlementGraceMs: 200,
+          maxOutputBytes: 4 * 1024 * 1024 });
+        if (resultFile) execution.resultFile = await readResultFile(resultFile, resultBefore, managed ? directory : plan.project.root);
+      } finally {
+        if (managed) await fs.rm(resultFile, { force: true });
+      }
       const evidence = `evidence/${check.id}.log`;
       await fs.writeFile(path.join(directory, evidence), redactText(execution.log, secrets));
       const resultEvidence = execution.resultFile?.text !== undefined ? `evidence/${check.id}.result.${check.reporter === 'ctrf-json' ? 'json' : 'xml'}` : null;
       if (resultEvidence) await fs.writeFile(path.join(directory, resultEvidence), redactText(execution.resultFile.text, secrets));
-      verbose.push(`\nCHECK ${check.id}\nARGV ${JSON.stringify(check.command)}\n${execution.log}${resultEvidence ? `\nRESULT FILE ${check.resultFile}\n${execution.resultFile.text}` : ''}`);
+      verbose.push(`\nCHECK ${check.id}\nARGV ${JSON.stringify(sanitized(check.command, secrets))}\n${execution.log}${resultEvidence ? `\nRESULT FILE ${check.resultFile}\n${execution.resultFile.text}` : ''}`);
       const outcome = assessCommand(check, execution);
       checks.push({ id: check.id, command: check.command, reporter: check.reporter, ...(check.resultFile ? { resultFile: check.resultFile } : {}), source: check.source,
         ...outcome, exitCode: execution.code, timedOut: execution.timedOut, durationMs: Date.now() - checkStarted, evidence, ...(resultEvidence ? { resultEvidence } : {}) });

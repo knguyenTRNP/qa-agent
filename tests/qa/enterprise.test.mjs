@@ -7,7 +7,7 @@ import { makePlan, runPlan } from '../../tools/qa/run.mjs';
 import { routeSkills } from '../../tools/qa/route.mjs';
 import { childEnvironment, digest, passNames } from '../../tools/qa/policy.mjs';
 import { junit, verifyManifest } from '../../tools/qa/evidence.mjs';
-import { redactText } from '../../tools/qa/privacy.mjs';
+import { planSecrets, sanitized, redactText } from '../../tools/qa/privacy.mjs';
 import { parseArgs } from '../../scripts/qa.mjs';
 
 async function fixture(t, files) {
@@ -123,4 +123,35 @@ test('redacts structured credentials and escapes failure messages in JUnit', () 
   const xml = junit({ durationMs: 10, checks: [{ id: 'x', status: 'failed', reason: '<bad> & "\u0001' }] });
   assert.match(xml, /&lt;bad&gt; &amp; &quot;/);
   assert.doesNotMatch(xml, /\u0001/);
+});
+
+test('sensitive flags are masked in the plan, echoed output and all persisted reports', async t => {
+  const secret = 'mock-credential-4321';
+  const command = [process.execPath, '-e', 'console.log(process.argv.at(-1))', '--', '--token', secret];
+  const project = await fixture(t, { 'qa.config.json': JSON.stringify({ version: 1,
+    checks: [{ id: 'fixture', command, reporter: 'exit-code' }] }) });
+  const plan = await makePlan({ project });
+  assert.ok(!JSON.stringify(sanitized(plan, planSecrets(plan))).includes(secret));
+  const { directory } = await runPlan(plan);
+  const manifest = JSON.parse(await fs.readFile(path.join(directory, 'manifest.json'), 'utf8'));
+  for (const name of Object.keys(manifest.files))
+    assert.ok(!(await fs.readFile(path.join(directory, name), 'utf8')).includes(secret), name);
+});
+
+test('concurrent runs receive different temporary report paths and remove the raw files', async t => {
+  const script = "const fs = require('node:fs'); console.log(process.argv[1]); " +
+    "fs.writeFileSync(process.argv[1], '<testsuite tests=\"1\"><testcase name=\"synthetic\"/></testsuite>')";
+  const command = [process.execPath, '-e', script, '{qaReport}'];
+  const project = await fixture(t, { 'qa.config.json': JSON.stringify({ version: 1,
+    checks: [{ id: 'parallel', command, reporter: 'junit-xml', resultFile: '{qaReport}' }] }) });
+  const plan = await makePlan({ project });
+  const runs = await Promise.all([runPlan(plan), runPlan(plan)]);
+  assert.notEqual(runs[0].directory, runs[1].directory);
+  for (const { result, directory } of runs) {
+    assert.equal(result.summary.exitCode, 0, result.checks[0].reason);
+    const rawPath = (await fs.readFile(path.join(directory, 'evidence/parallel.log'), 'utf8')).trim();
+    assert.equal(path.dirname(rawPath), directory);
+    await assert.rejects(fs.stat(rawPath), { code: 'ENOENT' });
+    assert.equal(await verifyManifest(directory), 9);
+  }
 });

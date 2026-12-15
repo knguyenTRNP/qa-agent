@@ -6,7 +6,7 @@ import path from 'node:path';
 import fs from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { initialize, makePlan, runPlan } from '../tools/qa/run.mjs';
-import { sanitized, secretValues, redactText } from '../tools/qa/privacy.mjs';
+import { sanitized, secretValues, redactText, planSecrets } from '../tools/qa/privacy.mjs';
 
 const help = `QA Agent: bounded checks, skill routing, and evidence reports
 
@@ -105,7 +105,7 @@ export async function main(argv = process.argv.slice(2)) {
       return 0;
     }
     if (command === 'plan') {
-      process.stdout.write(`${JSON.stringify(sanitized(plan, secretValues(process.env, [plan.url].filter(Boolean))), null, 2)}\n`);
+      process.stdout.write(`${JSON.stringify(sanitized(plan, planSecrets(plan)), null, 2)}\n`);
       return 0;
     }
     const { result, directory } = await runPlan(plan, { ...options, onLog: message => process.stdout.write(`${message}\n`) });

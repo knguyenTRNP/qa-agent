@@ -133,6 +133,12 @@ output, or the file named by `resultFile` when the command produced or rewrote i
 this run; a report left by an earlier run is reported as incomplete, never reused. Other
 declared test commands can execute with `reporter: "exit-code"`; an uninterpreted
 successful exit stays incomplete.
+For concurrent jobs, put `{qaReport}` in both resultFile and the reporter argument.
+For example, use a pytest argument of `--junitxml={qaReport}`. The runner assigns
+a unique file inside the run folder, retains a redacted evidence copy and removes the
+temporary file. Automatic pytest discovery uses this mode. Keep each worker on a
+separate checkout if the application itself writes shared state.
+
 Use a structured adapter before promoting another runner's exit code to a test verdict.
 An explicit empty `checks` array is useful for a browser-only run, and does not silently
 add an unrelated package test command.
