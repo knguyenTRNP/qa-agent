@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.png binary
+*.zip binary
+tests/workflows/upstream-todomvc/upstream/** -text
+tests/workflows/upstream-todomvc/vendor/** -text
+tests/workflows/upstream-todomvc/observations/current-es5/** -text

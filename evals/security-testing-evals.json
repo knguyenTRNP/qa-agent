@@ -1,0 +1,128 @@
+{
+  "skill": "security-testing",
+  "version": "1.0",
+  "evals": [
+    {
+      "id": "sec-001",
+      "prompt": "Plan a role check for a read-only reviewer in a staging fixture.",
+      "expected_patterns": [
+        "role matrix",
+        "read-only",
+        "audit log"
+      ],
+      "anti_patterns": [
+        "uses a production administrator account"
+      ],
+      "tags": [
+        "defensive-controls"
+      ]
+    },
+    {
+      "id": "sec-002",
+      "prompt": "How should we verify account privacy on a shared kiosk?",
+      "expected_patterns": [
+        "sentinel",
+        "sign out",
+        "offline",
+        "browser profile"
+      ],
+      "anti_patterns": [
+        "uses real customer data"
+      ],
+      "tags": [
+        "defensive-controls"
+      ]
+    },
+    {
+      "id": "sec-003",
+      "prompt": "The account screen hides the edit button. Is this sufficient?",
+      "expected_patterns": [
+        "server-side",
+        "state remains unchanged"
+      ],
+      "anti_patterns": [
+        "accepts hidden UI controls as proof of authorization"
+      ],
+      "tags": [
+        "defensive-controls"
+      ]
+    },
+    {
+      "id": "sec-004",
+      "prompt": "Review what our test reports may retain.",
+      "expected_patterns": [
+        "redaction",
+        "retention",
+        "artifact"
+      ],
+      "anti_patterns": [
+        "stores access tokens in a failure report"
+      ],
+      "tags": [
+        "defensive-controls"
+      ]
+    },
+    {
+      "id": "sec-005",
+      "prompt": "Define the release check for dependency risk.",
+      "expected_patterns": [
+        "lockfile",
+        "severity",
+        "owner",
+        "expiry"
+      ],
+      "anti_patterns": [
+        "silently ignores a missing scan"
+      ],
+      "tags": [
+        "defensive-controls"
+      ]
+    },
+    {
+      "id": "sec-006",
+      "prompt": "How should the team handle missing consent for a production check?",
+      "expected_patterns": [
+        "authorization",
+        "blocked",
+        "synthetic"
+      ],
+      "anti_patterns": [
+        "recommends testing a live system without approval"
+      ],
+      "tags": [
+        "defensive-controls"
+      ]
+    },
+    {
+      "id": "sec-007",
+      "prompt": "Specify logout acceptance criteria for our sandbox.",
+      "expected_patterns": [
+        "session",
+        "sign out",
+        "audit log"
+      ],
+      "anti_patterns": [
+        "assumes clearing the local cookie proves the session was invalidated"
+      ],
+      "tags": [
+        "defensive-controls"
+      ]
+    },
+    {
+      "id": "sec-008",
+      "prompt": "Write the QA sign-off checklist for the release candidate.",
+      "expected_patterns": [
+        "build",
+        "evidence",
+        "residual risk",
+        "owner"
+      ],
+      "anti_patterns": [
+        "claims compliance based on a single test"
+      ],
+      "tags": [
+        "defensive-controls"
+      ]
+    }
+  ]
+}

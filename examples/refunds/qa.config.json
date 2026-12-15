@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "goal": "Verify refund limits and currency rounding",
+  "budgetMs": 30000,
+  "checks": [
+    {
+      "id": "refund-rules",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "refund.test.mjs"
+      ],
+      "reporter": "tap",
+      "timeoutMs": 15000
+    }
+  ]
+}

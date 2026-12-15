@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "configSha256": "2e1d34cef8f93f4e1918f363b096cde2057821b97a4685da4be4b66543433c29",
+  "minTests": 3,
+  "requireClean": false,
+  "allowEnv": []
+}
