@@ -2,6 +2,7 @@
 import { buildPrompt, catalog } from '../tools/qa/prompt.mjs';
 import { askModel } from '../tools/qa/model.mjs';
 import { verifyManifest } from '../tools/qa/evidence.mjs';
+import { describeImpact } from '../tools/qa/impact.mjs';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -15,12 +16,15 @@ Usage:
   node scripts/qa.mjs prompt --goal TEXT [--skill NAME[,NAME]] [--json]
   node scripts/qa.mjs ask --goal TEXT [--skill NAME[,NAME]] [--json]
   node scripts/qa.mjs verify --run-dir PATH
+  node scripts/qa.mjs impact [--project PATH] [--base REF] [--json]
   node scripts/qa.mjs plan [--project PATH] [--goal TEXT]
   node scripts/qa.mjs run [--project PATH] [--config PATH] [--goal TEXT]
   node scripts/qa.mjs run --url URL --ready-selector SELECTOR [--expected-url URL]
   node scripts/qa.mjs init [--project PATH] [--wire-agent]
 
 Options:
+  --impact             Select impacted checks for plan or run (full suite by default)
+  --base REF           Compare to the merge base with this revision (implies --impact)
   --project PATH       Project directory (default: current directory)
   --config PATH        QA config, relative to project or absolute
   --goal TEXT          User goal for routing; does not authorize extra commands
@@ -50,10 +54,12 @@ Only ask contacts an operator-configured model. Model output cannot determine a 
 export function parseArgs(argv) {
   const args = [...argv];
   const command = args[0] && !args[0].startsWith('-') ? args.shift() : 'plan';
-  if (!['run', 'plan', 'init', 'list', 'prompt', 'ask', 'verify'].includes(command)) throw new Error(`Unknown command: ${command}`);
+  if (!['run', 'plan', 'impact', 'init', 'list', 'prompt', 'ask', 'verify'].includes(command)) throw new Error(`Unknown command: ${command}`);
   const options = {};
   const valued = new Map([['--project', 'project'], ['--config', 'config'], ['--goal', 'goal'], ['--url', 'url'], ['--ready-selector', 'readySelector'], ['--expected-url', 'expectedUrl'], ['--output', 'output'], ['--run-dir', 'runDir'], ['--skill', 'skill'], ['--max-chars', 'maxChars'], ['--policy', 'policy'], ['--pass-env', 'passEnv']]);
   const flags = new Map([['--json', 'json'], ['--verbose', 'verbose'], ['--wire-agent', 'wireAgent'], ['--help', 'help']]);
+  valued.set('--base', 'base');
+  flags.set('--impact', 'impact');
   for (let i = 0; i < args.length; i++) {
     const name = valued.get(args[i]) ?? flags.get(args[i]);
     if (!name) throw new Error(`Unknown option: ${args[i]}`);
@@ -64,9 +70,9 @@ export function parseArgs(argv) {
   if (options.wireAgent && command !== 'init') throw new Error('--wire-agent is only valid with init');
   if (command === 'init' && options.config) throw new Error('init writes qa.config.json; --config is only valid for plan or run');
   const common = ['project', 'goal', 'url', 'readySelector', 'expectedUrl'];
-  const plan = [...common, 'config', 'policy', 'passEnv'];
+  const plan = [...common, 'config', 'policy', 'passEnv', 'impact', 'base'];
   const model = ['goal', 'project', 'skill', 'maxChars', 'json'];
-  const allowed = { plan, run: [...plan, 'output', 'verbose'], init: [...common, 'wireAgent'],
+  const allowed = { plan, impact: [...plan, 'json'], run: [...plan, 'output', 'verbose'], init: [...common, 'wireAgent'],
     list: ['json'], prompt: model, ask: model, verify: ['runDir'] };
   for (const key of Object.keys(options)) if (key !== 'help' && !allowed[command].includes(key))
     throw new Error('Unsupported option for ' + command + ': ' + key);
@@ -93,7 +99,14 @@ export async function main(argv = process.argv.slice(2)) {
       process.stdout.write(`${result.created ? 'Created' : 'Preserved'} ${result.config}\n${result.agentFile ? `QA workflow: ${result.agentFile}\n` : ''}`);
       return 0;
     }
+    if (command === 'impact') options.impact = true;
     const plan = await makePlan(options);
+    if (command === 'impact') {
+      const safe = sanitized(plan, planSecrets(plan));
+      process.stdout.write((options.json ? JSON.stringify({ ...safe.impact, checks: safe.checks, browserTarget: safe.url }, null, 2)
+        : describeImpact(safe.impact) + (safe.url ? '\nBrowser target retained: ' + safe.url : '') + '\nPreview only. No checks ran.') + '\n');
+      return 0;
+    }
     if (['prompt', 'ask'].includes(command)) {
       const packet = await buildPrompt(plan, options);
       if (command === 'prompt') {

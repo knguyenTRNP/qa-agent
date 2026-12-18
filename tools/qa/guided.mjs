@@ -111,7 +111,7 @@ export async function review(input) {
   if (saved.policy && path.resolve(policy) !== saved.policy) throw new Error('The policy differs from the saved policy. Review the project with its administrator.');
   const goal = field(input.goal ?? saved.goal, 'goal', 4000);
   const context = field(input.context ?? saved.context, 'business context');
-  const options = { project, policy, ...(goal ? { goal } : {}) };
+  const options = { project, policy, ...(goal ? { goal } : {}), impact: input.impact, base: input.base };
   const configured = await exists(path.join(project, 'qa.config.json'));
   let url = field(input.url, 'page URL', 2000);
   let visible = field(input.visible, 'visible text', 500);
@@ -151,7 +151,7 @@ export async function review(input) {
     ...fresh, configured: !!plan.configPath, remembered: !!saved.version,
     framework: plan.project.frameworks, runtime: plan.project.runtime, name: plan.project.name,
     skills: plan.routing.primary, target: plan.url, browser: plan.browser, checks: plan.checks,
-    policyInfo: plan.policy, budget: plan.budgetMs, ...diagnostics,
+    policyInfo: plan.policy, budget: plan.budgetMs, ...diagnostics, ...(plan.impact ? { impact: plan.impact } : {}),
     canRun: !!(plan.checks.length || plan.url),
   }, secrets);
   return { plan, options, fresh, diagnostics, view: { ...summary, reviewId } };
@@ -212,7 +212,8 @@ export async function applyReview(input, id, action, repair) {
     }
     if (action) next.push({ skill: 'test-environments', action: check.id + ' — ' + action });
   }
-  return { directory, verified, summary: result.summary, checks: result.checks, next: [...next, ...result.nextActions] };
+  return { directory, verified, summary: result.summary, checks: result.checks, next: [...next, ...result.nextActions],
+    ...(result.plan.impact ? { impact: result.plan.impact } : {}) };
 }
 
 export function explain(error) {

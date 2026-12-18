@@ -35,7 +35,13 @@ export function validateConfig(input) {
     const ids = new Set();
     config.checks = input.checks.map((check, i) => {
       assert(object(check), `checks[${i}] must be an object`);
-      keys(check, ['id', 'command', 'reporter', 'timeoutMs', 'resultFile'], `checks[${i}]`);
+      keys(check, ['id', 'command', 'reporter', 'timeoutMs', 'resultFile', 'impactPaths'], `checks[${i}]`);
+      if (check.impactPaths !== undefined) {
+        assert(Array.isArray(check.impactPaths) && check.impactPaths.length > 0 && check.impactPaths.length <= 64 &&
+          check.impactPaths.every(p => typeof p === 'string' && /^[a-zA-Z0-9_./*?@ -]{1,256}$/.test(p) &&
+            p.split('/').every(part => part && part !== '.' && part !== '..')),
+        `checks[${i}].impactPaths must contain project-relative path patterns`);
+      }
       assert(typeof check.id === 'string' && idPattern.test(check.id), `checks[${i}].id must be a lowercase identifier`);
       assert(!/^browser(?:-|$)/.test(check.id) && !['policy-minimum', 'runner-error'].includes(check.id), `checks[${i}].id uses a reserved runner identifier`);
       assert(!ids.has(check.id), `Duplicate check id: ${check.id}`); ids.add(check.id);
