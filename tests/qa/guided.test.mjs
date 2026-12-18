@@ -109,6 +109,26 @@ test('empty projects get a portable brief, never an empty saved contract or verd
   assert.equal((await review({ ...input, goal: 'Check that "Order" is not visible at http://localhost:3000' })).view.canRun, false);
 });
 
+test('repeating the local page settings after save confirms the same check without overriding it', async t => {
+  const input = { ...await fixture(t), url: 'http://localhost:3000', visible: 'Review order' };
+  const initial = await review(input);
+  await applyReview(input, initial.view.reviewId, 'save');
+  const file = path.join(input.project, 'qa.config.json');
+  const original = await fs.readFile(file, 'utf8');
+  const saved = await review(input);
+  assert.equal(saved.view.target, 'http://localhost:3000/');
+  assert.equal(saved.view.browser.readySelector, 'text="Review order"');
+  assert.equal(saved.options.url, undefined);
+  await applyReview(input, saved.view.reviewId, 'save');
+  await assert.rejects(review({ ...input, url: 'http://localhost:3000/other' }), /does not match/);
+  await assert.rejects(review({ ...input, visible: 'Something else' }), /does not match/);
+  assert.equal(await fs.readFile(file, 'utf8'), original);
+  const edited = JSON.parse(original);
+  edited.browser.expectedUrl = 'http://localhost:3000/sign-in';
+  await fs.writeFile(file, JSON.stringify(edited));
+  await assert.rejects(review(input), /does not match/);
+});
+
 test('preserves pinned config and saved policy, rejects substituted policy or stale approval', async t => {
   const input = await fixture(t, { 'qa.config.json': config, 'policy.json': policy });
   const approved = { ...input, policy: path.join(input.project, 'policy.json') };
@@ -117,6 +137,7 @@ test('preserves pinned config and saved policy, rejects substituted policy or st
   assert.equal(await fs.readFile(path.join(input.project, 'qa.config.json'), 'utf8'), config);
   const saved = await review(input);
   assert.equal(saved.view.policyInfo.minTests, 1);
+  await assert.rejects(review({ ...input, url: 'http://localhost:3000', visible: 'Order' }), /denied by policy/);
   await assert.rejects(review({ ...input, policy: 'other.json' }), /differs/);
   await assert.rejects(applyReview(input, view.reviewId, 'run'), /changed/);
   await fs.writeFile(approved.policy, policy + ' ');

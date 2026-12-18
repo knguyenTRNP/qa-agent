@@ -112,24 +112,29 @@ export async function review(input) {
   const goal = field(input.goal ?? saved.goal, 'goal', 4000);
   const context = field(input.context ?? saved.context, 'business context');
   const options = { project, policy, ...(goal ? { goal } : {}) };
+  const configured = await exists(path.join(project, 'qa.config.json'));
   let url = field(input.url, 'page URL', 2000);
   let visible = field(input.visible, 'visible text', 500);
   // Only a narrow, affirmative request can propose a new browser check. Review is still required.
   const request = /^(?:check|verify|test)(?: that)? ["“]([^"”\n]{1,500})["”] is visible (?:at|on) (https?:\/\/\S+)$/i.exec(goal);
-  if (request && !url && !visible && !policy && !await exists(path.join(project, 'qa.config.json'))) {
+  if (request && !url && !visible && !policy && !configured) {
     [, visible, url] = request;
   }
+  let page;
   if (url || visible) {
-    if (await exists(path.join(project, 'qa.config.json'))) throw new Error('This project already has a configuration. Ask your assistant to add the page there.');
+    if (policy) throw new Error('Browser overrides denied by policy. Use the approved project settings.');
     if (!url || !visible) throw new Error('Supply both a local page address and a short, visible phrase from it.');
     const target = new URL(url);
     if (!['localhost', '127.0.0.1', '[::1]'].includes(target.hostname) || target.search || target.hash || target.username || target.password)
       throw new Error('Use a local address without credentials, query parameters or fragments. For staging, use a reviewed project configuration.');
-    options.url = target.href;
-    options.expectedUrl = target.href;
-    options.readySelector = 'text=' + JSON.stringify(visible);
+    page = { url: target.href, expectedUrl: target.href, readySelector: 'text=' + JSON.stringify(visible) };
+    if (!configured) Object.assign(options, page);
   }
   const plan = await makePlan(options);
+  // After saving, repeated page arguments must confirm the stored check without changing it.
+  if (page && (configured !== Boolean(plan.configPath) || plan.url !== page.url ||
+      (plan.browser.expectedUrl ?? plan.url) !== page.expectedUrl || plan.browser.readySelector !== page.readySelector))
+    throw new Error('The requested page or visible text does not match the saved check. Review the existing settings before making changes.');
   if (saved.policyHash && plan.policy?.sha256 !== saved.policyHash)
     throw new Error('The saved policy has changed. Confirm the new policy with your administrator before replacing local preferences.');
   const diagnostics = await diagnose(plan);

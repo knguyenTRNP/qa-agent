@@ -61,6 +61,9 @@ not establish trust in application code. Use an isolated worker for untrusted co
 - For a running local page without an existing configuration, pass `--url`
   and `--visible` with a short, exact, application-owned phrase. Alternatively
   use a goal such as `Check that "Review order" is visible at http://localhost:3000/checkout`.
+  After saving, you can omit both page arguments to reuse the stored check.
+  Repeating them confirms the same address and text. A different target or
+  phrase requires a separate review of the project configuration.
   Start a local service only when authorized. Verify its address and stop only
   the processes you own. Never infer approval for production or external writes.
 - If tests are missing, propose the smallest relevant automated check with
