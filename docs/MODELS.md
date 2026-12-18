@@ -1,5 +1,13 @@
 # Using language models
 
+## Use a model without a terminal
+
+Open the [dashboard](../README.md#start-with-the-desktop-dashboard), choose a
+project and review checks. Under **Plan with AI**, preview or copy the brief.
+To send it directly, select **Connect an approved model**, choose an API format
+and enter its full endpoint, model and optional key. Review the destination
+and brief before sending. See [data handling](DESKTOP.md#where-information-goes).
+
 ## Start with a preview
 
 ```sh

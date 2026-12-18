@@ -167,7 +167,7 @@ Problems in test architecture that increase maintenance cost.
 
 ### AI-Generated Test Smells
 
-When the test code came from a coding agent (Claude Code, Codex, Cursor, Copilot), the smell taxonomy is the same — but a few signature failures recur often enough to deserve their own pass.
+When the test code came from a coding agent, the smell taxonomy is the same — but a few signature failures recur often enough to deserve their own pass.
 
 | Smell | Detection |
 |-------|-----------|

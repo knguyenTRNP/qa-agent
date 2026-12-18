@@ -13,7 +13,7 @@ if (!BASE || !Number.isInteger(SMTP_PORT) || SMTP_PORT <= 0) {
 
 function sendSmtp(messages, delayMs = 0) {
   return new Promise((resolve, reject) => {
-    const child = execFile(process.env.CODEX_PRIMARY_RUNTIME_PYTHON || 'python3',
+    const child = execFile(process.env.QA_PYTHON || (process.platform === 'win32' ? 'python' : 'python3'),
       [path.join(__dirname, 'smtp_send.py')], { timeout: 12000, maxBuffer: 1024 * 1024 },
       (error, stdout, stderr) => {
         if (error) return reject(new Error(`Real SMTP fixture failed: ${error.message}\n${stderr}`));

@@ -13,6 +13,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  desktop:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - if: runner.os == 'Windows'
+        run: '& ".\Start QA Agent.cmd" --smoke'
+      - if: runner.os == 'macOS'
+        run: './"Start QA Agent.command" --smoke'
+      - if: runner.os == 'Linux'
+        run: './"Start QA Agent.sh" --smoke'
   core:
     strategy:
       fail-fast: false

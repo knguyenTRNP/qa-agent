@@ -130,7 +130,7 @@ test config is found, record the framework and whether its version and execution
 | `src-tauri/tauri.conf.json` | Tauri desktop app |
 | `.claude/` | Project uses Claude Code skills/agents |
 | `.claude-plugin/plugin.json` | Project ships a Claude Code plugin |
-| `AGENTS.md` | Codex / multi-agent workflow conventions |
+| `AGENTS.md` | Project and multi-agent workflow conventions |
 
 ## Workflow: Creating the Context File
 

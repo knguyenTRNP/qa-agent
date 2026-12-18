@@ -46,7 +46,7 @@ Check `.agents/qa-project-context.md` first — if it exists, use it and skip an
 
 2. **What is the target test framework, and (for Playwright) which agent integration mode?**
    - **E2E:** Playwright (preferred), Cypress. **Unit:** Jest, Vitest, pytest. **API:** Playwright `APIRequestContext`, Supertest, requests.
-   - **Playwright CLI + agents** (recommended for Claude Code / Codex / Cursor): `npx playwright init-agents --loop=claude` scaffolds planner/generator/healer agents into `.claude/agents/` as markdown. They are interactive dev tools that produce standard Playwright tests which run unchanged in CI. Token-efficient; runs inside the agent's loop.
+   - **Playwright CLI + agents**: `npx playwright init-agents --loop=claude` scaffolds planner/generator/healer agents into `.claude/agents/` as markdown. They are interactive dev tools that produce standard Playwright tests which run unchanged in CI. Token-efficient; runs inside the agent's loop.
    - **Playwright MCP** (`npx @playwright/mcp@latest`): higher overhead, right when the agent must *drive* a live browser interactively over a long session.
    - **Neither** — hand-write tests using AI as a scratch-pad helper.
 
