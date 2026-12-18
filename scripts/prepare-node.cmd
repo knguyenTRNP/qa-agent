@@ -24,18 +24,8 @@ rmdir "%stage%"
 :cached
 set "PATH=%cache%\%bundle%;%PATH%"
 :ready
-if "%~1"=="--prepare" (
-  node -p "process.execPath"
-  exit /b
-)
-if "%~1"=="--smoke" (
-  node scripts\desktop.mjs --smoke
-  exit /b
-)
-node scripts\desktop.mjs
-if not errorlevel 1 exit /b 0
+node -p "process.execPath"
+exit /b %errorlevel%
 :problem
-echo QA Agent could not start. Check network access and folder permissions.
-echo Ask your assistant to verify the Node.js setup. Do not bypass a failed checksum.
-if "%~1"=="" pause
+echo Node.js setup failed. Check network access and folder permissions. Do not bypass a failed checksum.
 exit /b 1

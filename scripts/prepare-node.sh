@@ -34,8 +34,4 @@ if ! node -e "process.exit(Number(process.versions.node.split('.')[0])>=24?0:1)"
   fi
   export PATH="$cache/$bundle/bin:$PATH"
 fi
-case "${1:-}" in
-  --prepare) exec node -p "process.execPath" ;;
-  --smoke) exec node scripts/desktop.mjs --smoke ;;
-  *) exec node scripts/desktop.mjs ;;
-esac
+exec node -p "process.execPath"

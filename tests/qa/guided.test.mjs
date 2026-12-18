@@ -9,7 +9,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { applyReview, brief, forget, preferences, review } from '../../tools/qa/guided.mjs';
-import { startDesktop } from '../../tools/desktop/server.mjs';
+import { askModel } from '../../tools/qa/model.mjs';
 import { digest } from '../../tools/qa/policy.mjs';
 
 async function fixture(t, files = {}) {
@@ -147,21 +147,10 @@ test('failed tests and unobserved tests stay distinct in verified reports', asyn
   assert.equal(skipped.summary.tests.skipped, 1);
 });
 
-test('desktop isolates the local session and only sends the reviewed brief to an explicit HTTP model', async t => {
+test('the guided brief contains no project path and can be used with an approved model', async t => {
   const input = await fixture(t);
-  const local = await startDesktop();
-  t.after(local.close);
-  const { origin, hash } = new URL(local.url);
-  const post = (payload, headers = {}) => fetch(origin + '/api', { method: 'POST', headers: {
-    origin, 'x-qa-session': hash.slice(1), 'content-type': 'application/json', ...headers }, body: JSON.stringify(payload) });
-  assert.equal((await fetch(origin + '/api')).status, 403);
-  assert.equal((await post({}, { origin: 'https://example.invalid' })).status, 403);
-  assert.equal((await post({}, { 'x-qa-session': '' })).status, 403);
-  assert.equal((await post({}, { 'content-type': 'text/plain' })).status, 403);
-  assert.equal((await post({ action: 'run', reviewId: 'unknown' })).status, 400);
-  const view = await (await post({ ...input, action: 'review' })).json();
-  const ask = { action: 'ask', reviewId: view.reviewId, model: 'test' };
-  assert.equal((await post({ ...ask, provider: 'command' })).status, 400);
+  const packet = await brief(await review(input));
+  assert.ok(!JSON.stringify(packet).includes(path.basename(input.project)));
   let sent;
   const model = http.createServer(async (req, res) => {
     let text = '';
@@ -172,8 +161,9 @@ test('desktop isolates the local session and only sends the reviewed brief to an
   model.listen(0, '127.0.0.1');
   await once(model, 'listening');
   t.after(() => model.close());
-  const response = await post({ ...ask, provider: 'openai', endpoint: 'http://127.0.0.1:' + model.address().port, key: 'synthetic' });
-  assert.equal((await response.json()).proposal, 'Proposed case only');
-  assert.deepEqual(sent.messages.map(m => m.content), [view.prompt.system, view.prompt.prompt]);
+  const answer = await askModel(packet, { QA_MODEL_PROVIDER: 'openai', QA_MODEL_NAME: 'test',
+    QA_MODEL_URL: 'http://127.0.0.1:' + model.address().port, QA_MODEL_KEY: 'synthetic' });
+  assert.equal(answer.result, 'Proposed case only');
+  assert.deepEqual(sent.messages.map(m => m.content), [packet.system, packet.prompt]);
   assert.deepEqual(await fs.readdir(input.project), []);
 });

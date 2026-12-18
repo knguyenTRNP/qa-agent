@@ -2,11 +2,11 @@
 
 ## Use a model without a terminal
 
-Open the [dashboard](../README.md#start-with-the-desktop-dashboard), choose a
-project and review checks. Under **Plan with AI**, preview or copy the brief.
-To send it directly, select **Connect an approved model**, choose an API format
-and enter its full endpoint, model and optional key. Review the destination
-and brief before sending. See [data handling](DESKTOP.md#where-information-goes).
+Ask your assistant to follow the [guided workflow](../AI_SETUP.md) and
+prepare a brief for your testing goal. Inspect it for sensitive information
+before sharing it with an approved model. A chat-only model can also work
+from a [skill](CATALOG.md) and a sanitized user story. Treat its proposed
+tests as unexecuted until an authorized run produces evidence.
 
 ## Start with a preview
 

@@ -9,8 +9,8 @@ QA Agent helps you plan tests, run your project’s checks and inspect the evide
 It includes [50 QA skills](docs/CATALOG.md) for manual testing, automation, APIs,
 accessibility, mobile, performance, releases and more.
 
-**You don’t need to type any commands.** Choose an AI assistant that can work
-with local files, or open the desktop dashboard. The sample runs without an API key.
+**You don’t need to type any commands.** An AI assistant with access to your
+project files and local tools can handle setup, test runs and reports.
 
 ## Start with your AI assistant
 
@@ -24,58 +24,29 @@ run tools. Copy this message into the conversation.
 > save the setup, run the checks and open the verified report. Tell me what
 > passed, failed or remains untested. Don’t ask me to type commands.
 
-Next time, just ask **“Use QA Agent to test account recovery”** or **“Rerun the
-failed checks and explain what changed.”** The assistant can inspect coverage,
-prepare missing tests with permission and run the reviewed suite. A chat-only
-model can help plan cases from a [skill](docs/CATALOG.md) or the dashboard’s
-**Copy AI brief** button. Local setup and execution require a tool-enabled
-assistant or the dashboard.
+To try it first, ask your assistant to run the [refund sample](examples/refunds)
+with its [sample policy](examples/refunds.policy.json). It uses synthetic data
+and needs no model API key. Expect three observed tests and a verified HTML report.
 
-## Start with the desktop dashboard
+On later visits, ask **“Use QA Agent to test account recovery”** or
+**“Rerun the failed checks and explain what changed.”** Your assistant can
+reuse your saved goal, business context and team policy for the same folder.
 
-1. [Download QA Agent](https://github.com/knguyenTRNP/qa-agent/archive/refs/heads/main.zip)
-   and extract the entire ZIP into a writable folder.
-2. Open the launcher for your system. Keep the launch window open while you work.
-   The dashboard opens in your default browser on this computer.
-
-   | System | File to open |
-   |---|---|
-   | Windows | `Start QA Agent.cmd` |
-   | macOS | `Start QA Agent.command` |
-   | Linux | `Start QA Agent.sh` using **Run as a program** |
-
-3. Select **Try sample project**, then **Run checks**. Expect three observed
-   refund tests. The results screen opens automatically. **Open full report**
-   shows the detailed evidence, including any skipped or blocked work.
-4. Choose **Back to setup** and **Browse** to your application. Describe a
-   journey and its business risk. Expand **Local page & team policy** if needed.
-5. Select **Review checks**. Inspect the project scripts, target and any
-   suggested downloads. **Save setup** remembers your goal and context on this
-   computer and creates a configuration when there are runnable checks and
-   the project has none. Existing configurations are preserved.
-6. Choose **Run checks** to approve execution. **End session** stops the
-   dashboard. Reopen the launcher and choose the same folder to reuse saved settings.
-
-The launcher uses Node.js 24 or later if available. Otherwise it downloads and
-verifies a private runtime for x64 or ARM64 on supported systems. No global
-installation is needed. If your organization blocks scripts or downloads, ask
-your assistant or IT team to prepare an approved installation. Follow your
-device’s security controls. See [setup help](docs/DESKTOP.md).
-
-![QA Agent dashboard with a project picker, test goal, business priority and sample project](docs/images/dashboard.png)
+If your model only supports chat, give it a [skill](docs/CATALOG.md) and a
+sanitized description of the behavior to plan cases. Local setup and execution
+require a tool-enabled assistant.
 
 ## What can I ask for?
 
-| Request | What happens |
+| Request | What your assistant can do |
 |---|---|
-| “Test checkout with an expired coupon.” | The dashboard selects testing guidance and shows the actual suite. A tool-enabled assistant can check whether the scenario is covered and add missing tests with permission. |
-| `Check that "Review order" is visible at http://localhost:3000/checkout` | With no existing configuration or policy, the dashboard proposes a real browser check of a running local page and an accessibility scan. Review it before running. |
-| “Design manual cases for partial refunds.” | Copy the AI brief into your preferred model or connect an approved endpoint in **Plan with AI**. Proposals are labelled as unexecuted. |
-| “Explain this failure.” | Review the diagnosis in **Next steps** or ask your assistant to inspect the verified local report. |
+| “Test checkout with an expired coupon.” | Check the existing suite for coverage, propose missing tests and run approved checks. |
+| `Check that "Review order" is visible at http://localhost:3000/checkout` | Propose a browser check and accessibility scan for a running local page when no configuration or policy is already in place. |
+| “Design manual cases for partial refunds.” | Draft steps and expected outcomes or prepare a portable brief for another approved model. |
+| “Explain this failure.” | Inspect the verified report, reproduce the failure and suggest a repair. |
 
-A passing result covers the checks that ran. A goal alone cannot establish
-coverage. The dashboard runs all listed checks. It never turns model text into
-commands. If no tests exist, it offers planning and a local page check.
+A passing result covers the checks that ran. If there are no runnable tests,
+your assistant can help you design the first one.
 
 ## Privacy and team use
 
@@ -85,6 +56,9 @@ commands. If no tests exist, it offers planning and a local page check.
   help, review the brief and choose where to send it. Project tests and
   dependency downloads can access the network. Keep real credentials and
   customer data out of prompts and reports.
+- Saved setup preferences live in `~/.qa-agent/projects` on your computer.
+  Ask your assistant to forget a project’s preferences to remove them.
+  The project configuration and reports stay in place.
 - Reports live under `qa-results` in the project. Check the evidence before
   sharing it. The manifest checks file consistency. Use signed CI evidence for provenance.
 

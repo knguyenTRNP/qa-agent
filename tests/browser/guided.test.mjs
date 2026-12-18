@@ -5,69 +5,52 @@ import path from 'node:path';
 import os from 'node:os';
 import http from 'node:http';
 import { once } from 'node:events';
-import { chromium } from 'playwright';
-import { expect } from '@playwright/test';
-import { startDesktop } from '../../tools/desktop/server.mjs';
+import { applyReview, review } from '../../tools/qa/guided.mjs';
 
-test('a user can try the sample, configure a local page and reopen a saved setup without a terminal', async t => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'qa-ui-'));
+test('guided setup saves a local page check and verifies its observed state on a later run', async t => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'qa-guided-'));
   const project = path.join(dir, 'my app');
   const previous = process.env.QA_AGENT_HOME;
   process.env.QA_AGENT_HOME = path.join(dir, 'prefs');
   await fs.mkdir(project);
+  let redirect = false;
   const site = http.createServer((req, res) => {
+    if (redirect && req.url === '/') {
+      res.writeHead(302, { location: '/sign-in' });
+      return res.end();
+    }
     res.setHeader('Content-Type', 'text/html');
     res.end('<!doctype html><html lang="en"><title>Orders</title><main><h1>Review order</h1></main></html>');
   });
   site.listen(0, '127.0.0.1');
   await once(site, 'listening');
-  const desktop = await startDesktop({ picker: async () => project });
   t.after(async () => {
     if (previous === undefined) delete process.env.QA_AGENT_HOME;
     else process.env.QA_AGENT_HOME = previous;
     site.close();
-    desktop.close();
     await fs.rm(dir, { recursive: true, force: true });
   });
-  const browser = await chromium.launch({ executablePath: process.env.QA_BROWSER_EXECUTABLE || undefined });
-  t.after(() => browser.close());
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  page.setDefaultTimeout(12000);
-  const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
-  const click = name => page.getByRole('button', { name, exact: true }).click();
-  await page.goto(desktop.url);
-  assert.equal(new URL(page.url()).hash, '');
-  assert.equal(await page.evaluate(() => document.body.scrollWidth <= innerWidth), true);
-  await click('Try sample project');
-  await expect(page.getByText('refund-rules', { exact: true })).toBeVisible();
-  await click('Run checks');
-  await expect(page.getByRole('heading', { name: 'Run passed' })).toBeVisible({ timeout: 15000 });
-  await expect(page.getByText(/files match the run manifest/)).toBeVisible();
-  await click('Back to setup');
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await click('Browse');
-  await page.getByLabel('What should work?').fill('Test checkout');
-  await page.getByLabel('What matters most?').fill('No duplicate charge');
-  await click('Review checks');
-  await expect(page.getByText(/No tests found/)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Run checks' })).toBeHidden();
-  await page.getByText('Preview the exact brief').click();
-  await expect(page.getByText(/No duplicate charge/)).toBeVisible();
-  await click('Back to setup');
-  await page.getByText('Local page & team policy').click();
-  await page.getByLabel('Local page address').fill('http://127.0.0.1:' + site.address().port);
-  await page.getByLabel('Exact visible text').fill('Review order');
-  await click('Review checks');
-  await click('Save setup');
-  await expect(page.getByRole('status')).toContainText('Setup saved');
-  await click('Run checks');
-  await expect(page.getByText('application-readiness · passed')).toBeVisible({ timeout: 30000 });
-  await page.reload();
-  await click('Browse');
-  await expect(page.getByLabel('What should work?')).toHaveValue('Test checkout');
-  await expect(page.getByLabel('What matters most?')).toHaveValue('No duplicate charge');
-  await click('End session');
-  await expect(page.getByText(/Session ended/)).toBeVisible();
-  assert.deepEqual(errors, []);
+  const url = 'http://127.0.0.1:' + site.address().port + '/';
+  const input = { project, goal: 'Check that "Review order" is visible at ' + url, context: 'No duplicate charge' };
+  const proposed = await review(input);
+  assert.equal(proposed.view.target, url);
+  await applyReview(input, proposed.view.reviewId, 'save');
+
+  const saved = await review({ project });
+  assert.equal(saved.view.remembered, true);
+  assert.equal(saved.view.context, input.context);
+  assert.equal(saved.view.goal, input.goal);
+  assert.equal(saved.view.browser.readySelector, 'text="Review order"');
+  const run = await applyReview({ project }, saved.view.reviewId, 'run');
+  assert.equal(run.checks.find(c => c.id === 'browser-application-readiness')?.status, 'passed',
+    run.checks.map(c => c.id + ' ' + c.reason).join('\n'));
+  assert.ok(run.checks.some(c => c.id === 'browser-accessibility'));
+  assert.ok(run.verified > 0);
+  await fs.access(path.join(run.directory, 'report.html'));
+
+  redirect = true;
+  const retry = await review({ project });
+  const failure = await applyReview({ project }, retry.view.reviewId, 'run');
+  assert.equal(failure.checks.find(c => c.id === 'browser-application-readiness')?.status, 'failed');
+  assert.ok(failure.next.some(step => step.action.includes('redirect')));
 });

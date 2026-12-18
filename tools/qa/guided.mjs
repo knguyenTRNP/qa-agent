@@ -194,7 +194,7 @@ export async function applyReview(input, id, action, repair) {
       action = 'The application did not accept a connection. Have your assistant start the local application and confirm its address.';
     else if (check.id === 'browser-launch')
       action = 'The browser could not start. Review the browser installation and any operating system permissions.';
-    else if (check.id === 'application-readiness')
+    else if (check.id === 'browser-application-readiness')
       action = 'Compare the final page address and visible text with the expected ready state. Check for an unexpected sign-in or redirect.';
     else if (check.timedOut)
       action = 'The check timed out. Inspect setup and service availability before adjusting any time limits.';

@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  desktop:
+  guided-setup:
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
@@ -28,11 +28,10 @@ jobs:
           node-version: "24"
           package-manager-cache: false
       - if: runner.os == 'Windows'
-        run: '& ".\Start QA Agent.cmd" --smoke'
-      - if: runner.os == 'macOS'
-        run: './"Start QA Agent.command" --smoke'
-      - if: runner.os == 'Linux'
-        run: './"Start QA Agent.sh" --smoke'
+        run: .\scripts\prepare-node.cmd
+      - if: runner.os != 'Windows'
+        run: sh scripts/prepare-node.sh
+      - run: node scripts/guide.mjs review --project examples/refunds --policy examples/refunds.policy.json
   core:
     strategy:
       fail-fast: false
