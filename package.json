@@ -17,7 +17,7 @@
     "test:core": "node --test --test-isolation=none tests/qa/runtime.test.mjs tests/qa/enterprise.test.mjs tests/qa/models.test.mjs tests/qa/guided.test.mjs tests/qa/impact.test.mjs"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.14.0",
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.62.1",
     "msw": "2.15.0",
     "playwright": "1.62.1"
