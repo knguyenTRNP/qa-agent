@@ -36,6 +36,18 @@ If your model only supports chat, give it a [skill](docs/CATALOG.md) and a
 sanitized description of the behavior to plan cases. Local setup and execution
 require a tool-enabled assistant.
 
+## Find the tests affected by a change
+
+> Use QA Agent to compare my branch with origin/main. Show me the affected
+> tests, why they were selected and which changes have no matching tests.
+> Review the plan with me before running it.
+
+[Impact analysis](docs/IMPACT.md) follows imports and project-defined path
+rules. For example, a change to price conversion can select an order test
+through its dependency on the pricing module. The report explains the
+selection and flags a partial run. When the evidence is insufficient or
+a team policy applies, QA Agent keeps the full suite. Normal runs stay full.
+
 ## What can I ask for?
 
 | Request | What your assistant can do |

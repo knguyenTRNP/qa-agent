@@ -73,6 +73,25 @@ not establish trust in application code. Use an isolated worker for untrusted co
 - For a portable planning packet run `node scripts/guide.mjs brief --project "<app>" --goal "<goal>"`.
   Use your own reasoning by default. No external model call is implied.
 
+## Select tests for changed code
+
+When the user asks which tests a change affects, follow the
+[impact guide](docs/IMPACT.md). Identify the correct Git comparison base
+from the pull request or local tracking branch. Use `--impact` without
+a base for uncommitted work. For a branch, include `--base "<revision>"`.
+Use the application's Git root and retain the approved policy.
+
+1. Run `node scripts/guide.mjs review --project "<app>" --impact --base "<revision>"`
+   with the same goal, context and policy arguments used for normal review.
+2. Explain the changed files, dependency chains, suggested commands, omitted
+   tests and unmapped changes. Check the assertions yourself. Flag a full
+   fallback before starting a larger run. A request for analysis alone
+   authorizes no test execution.
+3. For approved execution repeat the same arguments on `guide.mjs run` with
+   the current `--review` identifier. Report the scope accurately. Use the
+   full suite for release checks. Never persist a narrowed command as the
+   project's default.
+
 ## Apply only reviewed actions
 
 Present the proposed changes, downloads, coverage and execution scope together.

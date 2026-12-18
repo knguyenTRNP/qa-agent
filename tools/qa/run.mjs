@@ -11,6 +11,7 @@ import { routeSkills, nextActions } from './route.mjs';
 import { assessCommand, summarize } from './results.mjs';
 import { planSecrets, sanitized, redactText } from './privacy.mjs';
 import { renderReport, renderHandoff } from './report.mjs';
+import { analyzeImpact } from './impact.mjs';
 
 export const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 function json(value) { return `${JSON.stringify(value, null, 2)}\n`; }
@@ -28,7 +29,12 @@ export async function makePlan(options) {
     ...(options.expectedUrl === undefined ? {} : { expectedUrl: options.expectedUrl }),
   };
   const config = validateConfig(overrides);
-  const checks = config.checks ? config.checks.map(check => ({ ...check, source: loaded.path ?? 'qa.config.json' })) : project.checks;
+  let checks = config.checks ? config.checks.map(check => ({ ...check, source: loaded.path ?? 'qa.config.json' })) : project.checks;
+  let impact;
+  if (options.impact || options.base !== undefined) {
+    ({ impact, checks } = await analyzeImpact({ project, checks, configPath: loaded.path, policy: controls.policy }, options.base));
+    if (impact.baseline) project.changedFiles = impact.changed;
+  }
   const routing = routeSkills({ goal: config.goal ?? '', project: { ...project, checks }, hasUrl: Boolean(config.url) });
   for (const item of [...routing.primary, ...routing.supporting]) {
     item.path = path.join(repositoryRoot, 'skills', item.skill, 'SKILL.md');
@@ -37,7 +43,7 @@ export async function makePlan(options) {
   if (loaded.path) project.inputs.push({ path: path.relative(project.root, loaded.path), sha256: loaded.sha256 });
   return { schemaVersion: 1, ...controls, createdAt: new Date().toISOString(), project, configPath: loaded.path,
     goal: config.goal ?? '', url: config.url ?? null, browser: config.browser ?? {},
-    checks, budgetMs: config.budgetMs ?? defaultBudgetMs, routing,
+    checks, budgetMs: config.budgetMs ?? defaultBudgetMs, routing, ...(impact ? { impact } : {}),
     boundaries: ['Only declared test commands and the supplied browser target execute.',
       'The CLI routes skills and records checks; the host agent supplies model reasoning and any authorized code repair.',
       'No command result is accepted as test evidence without a supported nonempty reporter.'] };
@@ -70,6 +76,11 @@ export async function runPlan(plan, options = {}) {
   const verbose = [...minimal];
   const log = message => { minimal.push(message); options.onLog?.(redactText(message, secrets)); };
   const remaining = () => Math.max(0, plan.budgetMs - (Date.now() - started));
+  if (safePlan.impact) {
+    log('IMPACT ' + safePlan.impact.mode + ' · ' + safePlan.impact.changed.length + ' changed paths · ' +
+      safePlan.impact.affectedTests.length + ' linked test files');
+    await fs.writeFile(path.join(directory, 'impact.json'), json(safePlan.impact));
+  }
   await fs.writeFile(path.join(directory, 'plan.json'), json(safePlan));
   // An unexpected throw must not discard the checks already observed; record it and report.
   try {
@@ -160,6 +171,10 @@ export async function runPlan(plan, options = {}) {
   const result = sanitized({ schemaVersion: 1, runId, startedAt: new Date(started).toISOString(), finishedAt: new Date().toISOString(), durationMs: Date.now() - started,
     plan: safePlan, checks, summary: summarize(checks) }, secrets);
   result.nextActions = nextActions(result);
+  if (safePlan.impact?.mode === 'targeted') result.nextActions.unshift({ skill: 'coverage-analysis',
+    action: 'Only the selected scope ran. Review the omitted tests and run the full suite for release decisions.' });
+  if (safePlan.impact?.unmapped.length) result.nextActions.unshift({ skill: 'coverage-analysis',
+    action: 'Review the unmapped changes in impact.json and identify missing regression tests.' });
   log(`RESULT ${result.summary.status.toUpperCase()}: ${result.summary.checks.passed}/${result.summary.checks.total} checks passed, ${result.summary.tests.observed} tests observed`);
   if (!checks.length) log('No checks executed. Add a declared test command or an application URL and readiness selector.');
   await Promise.all([

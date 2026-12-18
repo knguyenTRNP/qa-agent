@@ -32,7 +32,7 @@ const rules = [
   ['playwright-automation', /playwright|\be2e\b|end[- ]to[- ]end|page object/i, 'The goal needs scripted browser automation.'],
   ['cypress-automation', /cypress|\bcy\./i, 'The project uses Cypress automation.'],
   ['unit-testing', /unit test|\bjest\b|vitest|pytest|\bmock\b/i, 'The goal checks isolated code behavior.'],
-  ['test-suite-curation', /(?:prune|delete|duplicate|redundant|curat).*(?:test|suite)|audit.*suite/i, 'The goal concerns the composition of the regression suite.'],
+  ['test-suite-curation', /(?:prune|delete|duplicate|redundant|curat).*(?:test|suite)|audit.*suite|test impact|affected tests?|impacted tests?/i, 'The goal concerns the composition of the regression suite.'],
   ['ai-qa-review', /review.*tests?|test smells|test quality|testability/i, 'The goal asks whether individual tests are sound.'],
   ['ci-cd-integration', /\bci\b|github actions|pipeline|continuous integration/i, 'The workflow must run in continuous integration.'],
   ['release-readiness', /release|go\/no[- ]go|smoke test|ship.*ready/i, 'The goal is a release decision with explicit coverage boundaries.'],

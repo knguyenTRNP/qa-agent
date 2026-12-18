@@ -30,6 +30,11 @@ A zero-exit command whose test output cannot be interpreted stays incomplete. No
 skipped tests, missing tools, timeouts, and inaccessible targets cannot create a clean
 application verdict. These results cover the configured checks, not every possible bug.
 
+## Select tests for a change
+
+See [test impact analysis](IMPACT.md) for Git comparisons, supported test
+commands, path mappings, full-suite fallbacks and the execution report.
+
 ## Make QA part of coding tasks
 
 ```bash

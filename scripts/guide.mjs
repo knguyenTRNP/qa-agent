@@ -19,9 +19,10 @@ async function openReport(filename) {
 
 try {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: {
-    ...Object.fromEntries(['project', 'goal', 'context', 'policy', 'url', 'visible', 'review', 'repair']
+    ...Object.fromEntries(['project', 'goal', 'context', 'policy', 'url', 'visible', 'review', 'repair', 'base']
       .map(name => [name, { type: 'string' }])),
     open: { type: 'boolean' },
+    impact: { type: 'boolean' },
   } });
   const [action = 'review'] = positionals;
   if (positionals.length > 1 || !values.project) throw new Error('Supply an action and --project. See AI_SETUP.md.');

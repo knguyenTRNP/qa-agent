@@ -1,4 +1,5 @@
 import { escapeHtml as e } from './privacy.mjs';
+import { describeImpact } from './impact.mjs';
 
 const labels = { passed: 'Passed', failed: 'Failed', blocked: 'Blocked', incomplete: 'Incomplete', unverified: 'Unverified' };
 function duration(ms) { return `${(ms / 1000).toFixed(1)}s`; }
@@ -7,7 +8,8 @@ function artifactLink(value) { return typeof value === 'string' && /^evidence\/[
 
 export function renderReport(result) {
   const { summary, plan } = result;
-  const title = { passed: 'Configured checks passed.', failed: 'The checks found a failure.', blocked: 'Some checks could not run.', incomplete: 'More evidence is needed.' }[summary.status];
+  const partial = plan.impact?.mode === 'targeted';
+  const title = { passed: partial ? 'Selected checks passed.' : 'Configured checks passed.', failed: 'The checks found a failure.', blocked: 'Some checks could not run.', incomplete: 'More evidence is needed.' }[summary.status];
   const skills = [...plan.routing.primary, ...plan.routing.supporting];
   const cards = result.checks.map(check => `<article class="check ${e(check.status)}" id="${e(check.id)}">
     <div class="check-top"><span class="status">${e(labels[check.status])}</span><span class="duration">${check.durationMs === undefined ? '' : duration(check.durationMs)}</span></div>
@@ -25,6 +27,10 @@ export function renderReport(result) {
 <header><div class="bar"><div class="brand"><span>QA</span> Skills</div><div class="meta">EVIDENCE REPORT<br>${e(result.runId)}</div></div></header>
 <main><section class="hero" aria-labelledby="headline"><div><p class="eyebrow">${e(plan.project.name)} / ${e(result.finishedAt)}</p><h1 id="headline">${e(title)}</h1><p class="scope">${e(plan.goal || 'Run the available project checks and report their evidence.')} This result applies to the checks listed below.</p></div><span class="badge ${e(summary.status)}">${e(labels[summary.status])}</span></section>
 <section class="metrics" aria-label="Run totals"><div class="metric"><strong>${summary.checks.passed}/${summary.checks.total}</strong><span>Checks passed</span></div><div class="metric"><strong>${summary.tests.observed}</strong><span>Tests observed</span></div><div class="metric"><strong>${summary.checks.failed}</strong><span>Checks failed</span></div><div class="metric"><strong>${summary.checks.blocked + summary.checks.incomplete + summary.checks.unverified}</strong><span>Checks needing evidence</span></div></section>
+${plan.impact ? `<section class="actions" aria-labelledby="impact-title">
+<h2 id="impact-title">Test impact analysis</h2>
+<p>${partial ? 'Partial run. Other tests remain unverified.' : 'Full configured scope retained.'} <a href="impact.json">Selection details</a></p>
+<pre>${e(describeImpact(plan.impact))}</pre></section>` : ''}
 <section aria-labelledby="checks-title"><div class="section-head"><h2 id="checks-title">What ran</h2><span class="meta">${duration(result.durationMs)} total</span></div><div class="grid">${cards}</div>${!result.checks.length ? '<p class="empty">No executable checks were available. The run remains incomplete. Use the next steps below to add the first behavior check.</p>' : ''}</section>
 <section class="route" aria-labelledby="route-title"><h2 id="route-title">Skills selected for this task</h2><div class="route-list">${skills.map((item, i) => `<div class="route-item"><strong>${i < plan.routing.primary.length ? 'Primary' : 'Supporting'} · ${e(item.skill)}</strong><p>${e(item.reason)}</p></div>`).join('')}</div><p class="note">${e(plan.routing.hostRequired)} A routed skill is guidance for the next step, not evidence that every recipe in it ran.</p></section>
 <section class="actions" aria-labelledby="next-title"><h2 id="next-title">Next steps</h2><ol>${result.nextActions.map(item => `<li><strong>${e(item.skill)}:</strong> ${e(item.action)}</li>`).join('')}</ol></section>
